@@ -371,6 +371,8 @@ def render_clip(path, beat, opts, title, shot, other):
     place_tag = label(scenes[scene], 22, cream, ink)
     brand = label(opts.get("kenh") or BRAND, 23, gold, (15, 29, 47, 255), 4)
     vertical = opts["ratio"] == "9:16"
+    if shot not in ("toan", "trung", "can"):
+        shot = "trung"
     W, H = frame_size(vertical)
     cast = opts.get("cast") or [nv["giong"] for nv in kho.nhan_vat]
     if k == -2:  # TIẾNG: tiếng động tổng hợp, nhân vật ngạc nhiên, không phụ đề
@@ -449,7 +451,7 @@ def render_clip(path, beat, opts, title, shot, other):
                     drift = 0.04 if shot != "can" else 0.06
                     xx = int((1672 - ww) * (0.50 + drift * sin(t * 0.55)))
                     b = c.resize(soft[y0 : y0 + hh, xx : xx + ww], (W, H))
-                    cx, top = stage(b, t, who, k, motion, voice, other, shot, vertical)
+                    cx, top = stage(b, t, who, 5 if k == -2 else max(k, 0), motion, voice, other, shot, vertical)
                     paste(b, place_tag, 28, 57 if vertical else 24)
                     if vertical:
                         b[895:] = (47, 29, 15)
