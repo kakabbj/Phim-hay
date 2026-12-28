@@ -123,7 +123,7 @@ def parse(script):
         if not s or s.startswith(("---", "```")) or s.lower() in ("plaintext", "text"):
             continue
         m = re.match(
-            r"(?i)^(tên|tiêu đề|cảnh(?:\s+\d+)?|nhạc|thời lượng|nguồn|camera|sfx|cận|bảng|nhân vật)\s*[:：](.*)",
+            r"(?i)^(tên|tiêu đề|cảnh(?:\s+\d+)?|nhạc|thời lượng|nguồn|camera|sfx|tiếng|đạo cụ|cận|bảng|nhân vật)\s*[:：](.*)",
             s.strip("[]"),
         )
         if m:
@@ -131,6 +131,14 @@ def parse(script):
             val = m[2].split("|")[0].strip()
             if label in ("tên", "tiêu đề"):
                 title = val
+            if label in ("tiếng", "sfx"):
+                if val:
+                    beats.append((-2, val, who, scene, 5, serial, ""))
+                continue
+            if label == "đạo cụ":
+                for prop in [p.strip() for p in val.split(",") if p.strip()]:
+                    beats.append((-3, prop, who, scene, 0, serial, ""))
+                continue
             if label.startswith("cảnh"):
                 serial += 1
                 direction = ""
