@@ -373,7 +373,18 @@ def render_clip(path, beat, opts, title, shot, other):
     vertical = opts["ratio"] == "9:16"
     W, H = frame_size(vertical)
     cast = opts.get("cast") or [nv["giong"] for nv in kho.nhan_vat]
-    if k < 0:
+    if k == -2:  # TIẾNG: tiếng động tổng hợp, nhân vật ngạc nhiên, không phụ đề
+        import tieng_dong
+        fx, _dur = tieng_dong.tao(text)
+        voice = np.zeros(len(fx) + F // 2, dtype=np.float32)
+        sound = voice.copy()
+        sound[F // 4:F // 4 + len(fx)] += fx
+        words = voice
+    elif k == -3:  # ĐẠO CỤ: giữ cảnh ngắn, chip tên đạo cụ (ảnh AI nếu opts có)
+        voice = np.zeros(int(F * 0.9), dtype=np.float32)
+        sound = voice.copy()
+        words = voice
+    elif k < 0:
         voice = np.zeros(F * 4)
         sound = voice.copy()
         words = voice
@@ -390,7 +401,7 @@ def render_clip(path, beat, opts, title, shot, other):
     wavfile.write(
         wav, F, np.int16(np.pad(sound, (0, frames * 2000 - len(sound))) * 32000)
     )
-    subs = captions(text, vertical) if opts["subs"] else []
+    subs = captions(text, vertical) if opts["subs"] and k >= 0 else []
     tag = label(title[:38] or "ĐÀI LOAN   /   NGÀY 01", 24, ink, gold)
     if tag.shape[1] > W - 70:
         tag = c.resize(tag, (W - 70, tag.shape[0]))
@@ -411,13 +422,13 @@ def render_clip(path, beat, opts, title, shot, other):
     ww, _, _ = LAYOUT.get((shot, vertical), LAYOUT[("trung", vertical)])
     hh = round(ww * H / W)
     y0 = max(0, min(941 - hh, (941 - hh) // 2 if shot == "can" else 12))
-    walk = sprite(kho.walker(who)) if k < 0 else None
+    walk = sprite(kho.walker(who)) if k == -1 else None
     with subprocess.Popen(args, stdin=subprocess.PIPE) as proc:
         try:
             for i in range(frames):
                 t = i / fps
                 u = i / frames
-                if k < 0:
+                if k == -1:
                     x0 = int(220 + 500 * u) if vertical else 0
                     b = c.resize(
                         bgshot[:, x0 : x0 + 529] if vertical else bgshot, (W, H)
@@ -462,6 +473,12 @@ def render_clip(path, beat, opts, title, shot, other):
                         for sub in ls:
                             paste(b, sub, (W - sub.shape[1]) / 2, y)
                             y += sub.shape[0] + 3
+                if k == -3:
+                    chip = label("ĐẠO CỤ: " + text.upper()[:30], 26, ink, gold)
+                    paste(b, chip, (W - chip.shape[1]) / 2, H - 190 if vertical else H - 90)
+                if k == -2:
+                    chip = label("♪ " + text.upper()[:30], 24, cream, ink)
+                    paste(b, chip, (W - chip.shape[1]) / 2, 120 if vertical else 70)
                 proc.stdin.write(b.tobytes())
         finally:
             proc.stdin.close()
