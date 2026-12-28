@@ -75,14 +75,26 @@ def _gasp(dur=1.5, rms_target=0.035, peak_cap=0.15, seed=7, kind="o"):
     return (np.tanh(y / peak_cap) * peak_cap).astype(np.float32)
 
 
+def _that(ten, du_phong):
+    """Tiếng đám đông giọng thật (VieNeu nhiều người chồng nhau)."""
+    try:
+        import tieng_that
+        x = tieng_that.lay(ten, F)
+    except Exception:
+        x = None
+    return x if x is not None else du_phong()
+
+
 def tao(ten, seed=7):
     """ten: mô tả tiếng, vd 'cả sảnh ồ lên'. Trả (samples, giây)."""
     s = str(ten).lower()
     rng = np.random.default_rng(seed + len(s))
     if any(w in s for w in ("ồ lên", "o len", "ngạc nhiên", "sốc")):
-        x = _gasp(1.5, seed=seed + len(s))
+        x = _that("o_len", lambda: _gasp(1.5, seed=seed + len(s)))
+    elif any(w in s for w in ("cười ồ", "cười", "cuoi")):
+        x = _that("cuoi_o", lambda: _gasp(1.9, seed=seed + len(s), kind="xao"))
     elif any(w in s for w in ("xôn xao", "bàn tán", "đám đông", "reo")):
-        x = _gasp(2.0, rms_target=0.028, seed=seed + len(s), kind="xao")
+        x = _that("xon_xao", lambda: _gasp(2.0, rms_target=0.028, seed=seed + len(s), kind="xao"))
     elif "vỗ tay" in s or "vo tay" in s:
         x = np.zeros(int(1.8 * F), dtype=np.float32)
         for i in range(28):
@@ -115,8 +127,6 @@ def tao(ten, seed=7):
         x = np.concatenate([_env(_tone(90, 0.3, 0.8), 0.002, 0.28), np.zeros(int(0.15 * F), np.float32)] * 4)
     elif "ngựa" in s:
         x = _tone(900, 0.7, 0.35, -0.4)
-    elif "cười" in s:
-        x = np.concatenate([_tone(700 + 80 * i, 0.12, 0.25) for i in range(5)])
     elif "bước chân" in s:
         x = np.zeros(int(1.6 * F), dtype=np.float32)
         for i in range(4):
