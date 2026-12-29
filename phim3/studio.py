@@ -34,7 +34,7 @@ F = 48000
 fps = 24
 c.setNumThreads(2)
 AVX = kho.has_avx()
-BRAND = "BÙI VĂN BẮC   /   CHUYỆN DU HỌC"
+BRAND = "by thb.id.vn"
 
 
 def key(obj):
